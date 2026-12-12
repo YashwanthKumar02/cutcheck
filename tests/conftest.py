@@ -17,6 +17,10 @@ TONE = f"sine=frequency=440:sample_rate=48000:duration={DUR},volume=8dB"  # abou
 DEFECTS = {
     "clean": ("[0:v]null[v]", "[1:a]anull[a]"),
     "black": ("[0:v]drawbox=t=fill:c=black:enable='between(n,60,74)'[v]", "[1:a]anull[a]"),  # 2.0-2.5 s
+    "black_fade": ("[0:v]split[x][y];[x]trim=0:2.5,fade=t=out:st=1.75:d=0.25[p];[y]trim=2.5:6,setpts=PTS-STARTPTS,fade=t=in:d=0.25[q];"
+                   "[p][q]concat=n=2:v=1:a=0[v]", "[1:a]anull[a]"),  # fades to black at 2.0, back from 2.5
+    "black_hold": ("[0:v]drawbox=t=fill:c=black:enable='between(n,60,104)'[v]", "[1:a]anull[a]"),  # 2.0-3.5 s, tone keeps playing
+    "black_silent": ("[0:v]drawbox=t=fill:c=black:enable='between(n,60,104)'[v]", "[1:a]volume=enable='between(t,2,3.5)':volume=0[a]"),
     "flash": ("[0:v]drawbox=t=fill:c=red:enable='between(n,90,91)'[v]", "[1:a]anull[a]"),  # 2 frames at 3.0 s
     "silence": ("[0:v]null[v]", "[1:a]volume=enable='between(t,2,4)':volume=0[a]"),  # 2.0-4.0 s
     "loud": ("[0:v]null[v]", "[1:a]volume=6dB[a]"),

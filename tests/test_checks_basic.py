@@ -20,6 +20,18 @@ def test_black_frames(videos):
     assert found[0]["start_s"] == pytest.approx(2.0, abs=FRAME) and found[0]["end_s"] == pytest.approx(2.5, abs=FRAME)
 
 
+
+@pytest.mark.parametrize("name, severity", [("black_fade", "info"), ("black_hold", "warn"), ("black_silent", "error")])
+def test_black_intent(videos, name, severity):
+    """A fade or a long black with sound under it reads as deliberate; a long silent black is a timeline gap."""
+    found = black_frames.check(str(videos[name]), probe(str(videos[name])))
+    assert [f["severity"] for f in found] == [severity]
+
+
+def test_ramp():
+    assert black_frames.ramp([30, 33, 38, 49, 52]) >= 3  # film fade back from black
+    assert black_frames.ramp([16, 16, 120, 120]) == 1  # hard cut out of a gap
+
 def test_dead_air(videos):
     found = bad(dead_air.check(str(videos["silence"]), probe(str(videos["silence"]))))
     assert len(found) == 1

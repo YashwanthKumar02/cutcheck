@@ -44,7 +44,7 @@ def transcribe(path: str, model: str = DEFAULT_MODEL, duration: float | None = N
     # Decode with our ffmpeg rather than faster-whisper's PyAV path (version-fragile).
     audio = np.frombuffer(pcm16k(path, window), dtype=np.float32)
     # vad_filter drops non-speech so Whisper doesn't hallucinate words over music or tones.
-    segments, _ = _model(model).transcribe(audio, word_timestamps=True, vad_filter=True)
+    segments, _ = _model(model).transcribe(audio, word_timestamps=True, vad_filter=True, temperature=0.0)  # no random fallback: same input, same findings
     words = [{"word": w.word.strip(), "start": float(w.start) + OFFSET_S, "end": float(w.end) + OFFSET_S,
               "probability": round(float(w.probability), 3)}
              for seg in segments for w in seg.words or []]
