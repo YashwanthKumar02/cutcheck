@@ -25,6 +25,10 @@ CHECKS = {
 }
 
 
+def plural(n: int, word: str) -> str:
+    return f"{n} {word}{'' if n == 1 else 's'}"
+
+
 def score(errors: int, warnings: int) -> int:
     return max(0, 100 - 15 * errors - 5 * warnings)
 
@@ -112,7 +116,7 @@ def format_text(report: dict) -> str:
     fps = report["probe"]["fps"] or 30
     s = report["summary"]
     lines = [f"cutcheck  {report['video']}",
-             f"score {s['score']}/100   {s['errors']} errors, {s['warnings']} warnings   (timecodes mm:ss:ff at {fps:g} fps)", ""]
+             f"score {s['score']}/100   {plural(s['errors'], 'error')}, {plural(s['warnings'], 'warning')}   (timecodes mm:ss:ff at {fps:g} fps)", ""]
     for f in report["findings"]:
         lines.append(f"{timecode(f['start_s'], fps)}  {f['severity'].upper():5}  {f['check']:<13}  {f['message']}")
     for sk in report["skipped"]:

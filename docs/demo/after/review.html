@@ -7,69 +7,161 @@
 <title>cutcheck review</title>
 <style>
   :root {
-    --bg: #111214; --panel: #1a1b1f; --line: #2a2c31; --text: #e6e6e6; --muted: #9a9ca3;
-    --error: #e5484d; --warn: #f0a531; --info: #8b8d94; --focus: #7cb7ff;
-    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+    --bg: #1b1b1d; --panel: #232326; --track: #2a2a2e; --line: #36363b; --text: #ececee; --muted: #a3a3ab; --dim: #93939b;
+    --error: #ff5d5d; --warn: #f5b041; --info: #7aa2ff; --ok: #4cc38a; --clip: #35586b; --clip2: #3f6779; --wave: #5f8f6f;
+    --focus: #9cc2ff; --mono: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, monospace;
+    font: 13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color-scheme: dark;
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text); }
-  main { max-width: 1000px; margin: 0 auto; padding: 20px 16px 48px; }
-  header { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; margin-bottom: 14px; }
-  h1 { font-size: 15px; font-weight: 600; margin: 0; word-break: break-all; flex: 1 1 300px; }
-  .score { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
-  .score small { font-size: 14px; color: var(--muted); font-weight: 400; }
+  main { max-width: 1240px; margin: 0 auto; padding: 18px 20px 56px; }
+  button { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+  /* header: file + verdict */
+  header { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+  .file { flex: 1 1 320px; min-width: 0; }
+  h1 { font-size: 16px; font-weight: 600; margin: 0 0 3px; overflow-wrap: anywhere; }
+  .meta { display: flex; gap: 14px; flex-wrap: wrap; color: var(--muted); font-family: var(--mono); font-size: 12px; }
+  .verdict { display: flex; align-items: center; gap: 14px; }
+  .badge { font-weight: 600; padding: 5px 10px; border-radius: 4px; border: 1px solid currentColor; }
+  .badge.fail { color: var(--error); background: rgba(255, 93, 93, .1); }
+  .badge.warn { color: var(--warn); background: rgba(245, 176, 65, .1); }
+  .badge.pass { color: var(--ok); background: rgba(76, 195, 138, .1); }
+  .score { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
+  .score small { font-size: 13px; color: var(--muted); font-weight: 400; }
   .counts { color: var(--muted); }
-  .counts b.e { color: var(--error); } .counts b.w { color: var(--warn); }
-  video { width: 100%; max-height: 60vh; background: #000; display: block; border-radius: 6px; }
-  .timeline { position: relative; margin: 10px 0 4px; padding-left: 52px; }
-  .lane { position: relative; height: 18px; margin-bottom: 4px; background: var(--panel); border-radius: 3px; }
-  .lane-label { position: absolute; left: -52px; top: 1px; width: 46px; font-size: 11px; color: var(--muted); text-align: right; }
-  .marker { position: absolute; top: 2px; height: 14px; min-width: 6px; padding: 0; border: 0; border-radius: 2px; cursor: pointer; opacity: .9; }
-  .marker:hover { opacity: 1; }
-  .marker.point { z-index: 1; }
-  .marker.whole { background: transparent !important; border: 1px dashed currentColor; opacity: 1; }
-  .marker.whole.error { color: var(--error); } .marker.whole.warn { color: var(--warn); } .marker.whole.info { color: var(--info); }
-  .marker.error { background: var(--error); } .marker.warn { background: var(--warn); } .marker.info { background: var(--info); opacity: .55; }
-  .playhead { position: absolute; top: 0; bottom: 4px; width: 2px; background: #fff; pointer-events: none; left: 52px; }
-  .axis { display: flex; justify-content: space-between; padding-left: 52px; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
-  button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-  section { margin-top: 22px; }
-  h2 { font-size: 13px; font-weight: 600; text-transform: none; color: var(--muted); margin: 0 0 6px; border-bottom: 1px solid var(--line); padding-bottom: 4px; }
-  ul { list-style: none; margin: 0; padding: 0; }
-  .row { display: grid; grid-template-columns: 76px 52px 1fr; gap: 10px; width: 100%; text-align: left; background: none; color: inherit;
-         font: inherit; border: 0; border-radius: 4px; padding: 6px 8px; cursor: pointer; }
-  .row:hover { background: var(--panel); }
-  .tc { font-variant-numeric: tabular-nums; color: var(--muted); }
-  .sev { font-size: 11px; font-weight: 700; text-transform: uppercase; padding-top: 1px; }
+  .counts b { font-weight: 600; } .counts b.e { color: var(--error); } .counts b.w { color: var(--warn); }
+
+  /* viewer */
+  .viewer { margin-top: 16px; background: #000; border: 1px solid var(--line); border-radius: 6px 6px 0 0; }
+  video { display: block; width: 100%; max-height: 56vh; background: #000; border-radius: 6px 6px 0 0; }
+  .transport { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; padding: 8px 12px; background: var(--panel);
+               border: 1px solid var(--line); border-top: 0; border-radius: 0 0 6px 6px; }
+  .play { width: 34px; height: 30px; border-radius: 4px; border: 1px solid var(--line); background: var(--track); cursor: pointer; display: grid; place-items: center; }
+  .play:hover { border-color: var(--dim); }
+  .play svg { width: 12px; height: 12px; fill: currentColor; }
+  .tc-big { font-family: var(--mono); font-size: 24px; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+  .tc-big span { color: var(--dim); font-size: 14px; margin-left: 8px; }
+  .shot { color: var(--muted); }
+  .keys { margin-left: auto; color: var(--dim); display: flex; gap: 12px; flex-wrap: wrap; }
+  kbd { font-family: var(--mono); font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 3px; padding: 0 4px; }
+
+  /* timeline */
+  .tl { display: grid; grid-template-columns: 96px 1fr; margin-top: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; user-select: none; }
+  .heads > div { height: 44px; display: flex; flex-direction: column; justify-content: center; padding: 0 10px; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); }
+  .heads > .hd-ruler { height: 30px; }
+  .heads b { font-family: var(--mono); font-size: 12px; } .heads span { color: var(--dim); font-size: 11px; }
+  .lanes { position: relative; cursor: text; touch-action: none; }
+  .ruler { position: relative; height: 30px; border-bottom: 1px solid var(--line); background: #202023; }
+  .tick { position: absolute; bottom: 0; width: 1px; height: 6px; background: var(--dim); }
+  .tick.major { height: 11px; }
+  .tick span { position: absolute; left: 4px; bottom: 14px; font-family: var(--mono); font-size: 10px; color: var(--dim); white-space: nowrap; }
+  .flag { position: absolute; bottom: 0; width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 7px solid; transform: translateX(-5px); pointer-events: none; }
+  .flag.error { border-top-color: var(--error); } .flag.warn { border-top-color: var(--warn); } .flag.info { border-top-color: var(--info); }
+  .track { position: relative; height: 44px; border-bottom: 1px solid var(--line); background: var(--track); }
+  .track:last-of-type { border-bottom: 0; }
+  .clip { position: absolute; top: 5px; bottom: 5px; background: var(--clip); border: 1px solid rgba(255, 255, 255, .12); border-radius: 3px;
+          overflow: hidden; white-space: nowrap; font-size: 11px; color: rgba(255, 255, 255, .75); padding: 2px 5px; }
+  .clip.alt { background: var(--clip2); }
+  canvas.wave { position: absolute; inset: 4px 0; width: 100%; height: calc(100% - 8px); }
+  .band { position: absolute; top: 0; bottom: 0; min-width: 3px; padding: 0; border: 0; border-top: 3px solid; cursor: pointer; z-index: 2; }
+  .band.error { border-color: var(--error); background: rgba(255, 93, 93, .32); }
+  .band.warn { border-color: var(--warn); background: rgba(245, 176, 65, .28); }
+  .band.info { border-color: var(--info); background: rgba(122, 162, 255, .22); }
+  .band:hover, .band.on { box-shadow: inset 0 0 0 1px #fff; }
+  .playhead { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px solid #fff; pointer-events: none; z-index: 3; }
+  .playhead::before { content: ""; position: absolute; top: 0; left: -6px; border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 8px solid #fff; }
+
+  /* programme-wide findings */
+  .programme { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .chip { display: flex; gap: 8px; align-items: baseline; padding: 6px 10px; background: var(--panel); border: 1px solid var(--line); border-left: 3px solid; border-radius: 4px; }
+  .chip.error { border-left-color: var(--error); } .chip.warn { border-left-color: var(--warn); } .chip.info { border-left-color: var(--info); }
+  .chip b { font-weight: 600; } .chip span { color: var(--muted); }
+
+  /* event list */
+  h2 { font-size: 14px; font-weight: 600; margin: 26px 0 8px; }
+  h2 span { color: var(--dim); font-weight: 400; margin-left: 6px; }
+  .edl { border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  .edl-row { display: grid; grid-template-columns: 36px 84px 84px 44px 112px 1fr; gap: 12px; align-items: baseline; width: 100%; padding: 8px 12px;
+             text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); border-left: 3px solid transparent; cursor: pointer; }
+  .edl-row:last-child { border-bottom: 0; }
+  .edl-head { cursor: default; color: var(--dim); font-size: 11px; background: #202023; }
+  button.edl-row:hover { background: var(--panel); }
+  .edl-row.on { background: #2b2d33; }
+  .edl-row.error { border-left-color: var(--error); } .edl-row.warn { border-left-color: var(--warn); } .edl-row.info { border-left-color: var(--info); }
+  .n, .tc { font-family: var(--mono); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .trk { font-family: var(--mono); font-size: 12px; color: var(--dim); }
+  .check { color: var(--muted); overflow-wrap: anywhere; }
+  .sev { font-size: 11px; font-weight: 600; margin-right: 6px; }
   .sev.error { color: var(--error); } .sev.warn { color: var(--warn); } .sev.info { color: var(--info); }
-  .skipped li { color: var(--muted); padding: 3px 8px; }
-  .empty { color: var(--muted); padding: 6px 8px; }
+  .empty { padding: 14px 12px; color: var(--muted); }
+  .skipped { color: var(--muted); padding-left: 18px; margin: 0; }
+  .skipped li { margin: 3px 0; }
+
+  @media (max-width: 720px) {
+    .keys { display: none; }
+    .tl { grid-template-columns: 64px 1fr; }
+    .heads span { display: none; }
+    .edl-row { grid-template-columns: 28px 76px 1fr; }
+    .edl-row > :nth-child(3), .edl-row > :nth-child(4), .edl-row > :nth-child(5) { display: none; }
+  }
 </style>
 </head>
 <body>
 <main>
   <header>
-    <h1 id="title"></h1>
-    <div class="score" id="score"></div>
-    <div class="counts" id="counts"></div>
+    <div class="file">
+      <h1 id="title"></h1>
+      <div class="meta" id="meta"></div>
+    </div>
+    <div class="verdict">
+      <span class="badge" id="badge"></span>
+      <div class="score" id="score"></div>
+      <div class="counts" id="counts"></div>
+    </div>
   </header>
-  <video id="video" controls preload="auto"></video>
-  <div class="timeline" id="timeline" aria-label="Findings timeline">
-    <div class="lane" data-sev="error"><span class="lane-label">error</span></div>
-    <div class="lane" data-sev="warn"><span class="lane-label">warn</span></div>
-    <div class="lane" data-sev="info"><span class="lane-label">info</span></div>
-    <div class="playhead" id="playhead"></div>
+
+  <div class="viewer"><video id="video" preload="auto" playsinline></video></div>
+  <div class="transport">
+    <button class="play" id="play" aria-label="Play"><svg viewBox="0 0 12 12" id="play-icon"><path d="M2 1l9 5-9 5z"/></svg></button>
+    <div class="tc-big" aria-live="off"><output id="tc">00:00:00</output><span id="tc-dur"></span></div>
+    <div class="shot" id="shot"></div>
+    <div class="keys"><span><kbd>Space</kbd> play</span><span><kbd>&larr;</kbd><kbd>&rarr;</kbd> one frame</span><span><kbd>N</kbd><kbd>P</kbd> next or previous finding</span></div>
   </div>
-  <div class="axis"><span>00:00:00</span><span id="axis-end"></span></div>
-  <div id="groups"></div>
+
+  <div class="tl" aria-label="Edit timeline">
+    <div class="heads">
+      <div class="hd-ruler"></div>
+      <div><b>V1</b><span>Picture</span></div>
+      <div><b>A1</b><span>Sound</span></div>
+      <div><b>ST</b><span>Captions</span></div>
+    </div>
+    <div class="lanes" id="lanes">
+      <div class="ruler" id="ruler"></div>
+      <div class="track" id="trk-V1"></div>
+      <div class="track" id="trk-A1"></div>
+      <div class="track" id="trk-ST"></div>
+      <div class="playhead" id="playhead"></div>
+    </div>
+  </div>
+
+  <div class="programme" id="programme"></div>
+  <div id="list"></div>
 </main>
 <script>
 const REPORT = {"video": "edit.mp4", "probe": {"duration": 17.7, "fps": 24.0, "width": 1280, "height": 534, "has_audio": true}, "profile": "youtube", "cuts": {"source": "timeline", "times_s": [6.75, 10.9167]}, "summary": {"errors": 0, "warnings": 0, "score": 100}, "findings": [{"check": "loudness", "severity": "info", "start_s": 0, "end_s": 17.7, "message": "-13.2 LUFS, true peak -1.4 dBTP: within youtube target", "evidence": {"integrated_lufs": -13.2, "true_peak_dbtp": -1.4, "target_lufs": -14.0, "tolerance_lu": 2.0}}, {"check": "pacing", "severity": "info", "start_s": 0, "end_s": 17.7, "message": "3 shots, avg 5.9s, median 6.75s, longest 6.78s at 10.92s", "evidence": {"shots": 3, "avg_shot_s": 5.9, "median_shot_s": 6.75, "longest_shot_s": 6.78, "longest_shot_start_s": 10.92}}], "skipped": [{"check": "caption_sync", "reason": "skipped: no captions (pass --captions file.srt)"}], "timings_ms": {"probe": 2620, "whisper_words": 8160, "cuts": 0, "black_frames": 2832, "frozen_frames": 2786, "flash_frames": 0, "dead_air": 2573, "loudness": 2789, "mid_word_cut": 45356, "pacing": 0}};
 const VIDEO_SRC = "edit.mp4";
 
+const P = REPORT.probe, S = REPORT.summary;
+const duration = P.duration || 1, fps = P.fps || 30;
 const video = document.getElementById("video");
-const duration = REPORT.probe.duration || 1;
-const fps = REPORT.probe.fps || 30;
+const $ = (id) => document.getElementById(id);
+const TRACKS = { V1: ["black_frames", "frozen_frames", "flash_frames", "pacing"], A1: ["dead_air", "loudness", "mid_word_cut"], ST: ["caption_sync"] };
+const trackOf = (check) => Object.keys(TRACKS).find((t) => TRACKS[t].includes(check)) || "V1";
+const isWhole = (f) => f.end_s - f.start_s >= 0.9 * duration;
+const pct = (t) => `${(100 * Math.min(Math.max(t, 0), duration)) / duration}%`;
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 function el(tag, attrs = {}, text) {
   const n = document.createElement(tag);
@@ -85,83 +177,177 @@ function timecode(t) {
   return `${p(Math.floor(secs / 60))}:${p(secs % 60)}:${p(frames)}`;  // mm:ss:ff, last field is frames
 }
 
-function seek(f) {
-  video.currentTime = Math.max(0, f.start_s - 0.5);
-  video.play().catch(() => {});  // autoplay can be refused; the seek still happened
-}
-
-function label(f) {
-  return `${f.severity} ${f.check} at ${timecode(f.start_s)}: ${f.message}`;
-}
-
+// header
 video.src = VIDEO_SRC;
 document.title = `cutcheck: ${REPORT.video}`;
-const titleEl = document.getElementById("title");
-titleEl.textContent = REPORT.video.split(/[\\/]/).pop();
-titleEl.title = REPORT.video;
-const s = REPORT.summary;
-const score = document.getElementById("score");
-score.textContent = s.score;
-score.append(el("small", {}, " / 100"));
-const counts = document.getElementById("counts");
+$("title").textContent = REPORT.video.split(/[\\/]/).pop();
+$("title").title = REPORT.video;
+for (const m of [P.width && `${P.width}×${P.height}`, `${+fps.toFixed(3)} fps`, timecode(duration), `${REPORT.profile} profile`].filter(Boolean)) $("meta").append(el("span", {}, m));
+const badge = $("badge");
+[badge.className, badge.textContent] = S.errors ? ["badge fail", "Failed QC"] : S.warnings ? ["badge warn", "Passed with warnings"] : ["badge pass", "Passed QC"];
+$("score").textContent = S.score;
+$("score").append(el("small", {}, " / 100"));
 // only colour counts that are non-zero, so a clean result doesn't look alarming
-counts.append(el("b", s.errors ? { class: "e" } : {}, `${s.errors} errors`), ", ",
-              el("b", s.warnings ? { class: "w" } : {}, `${s.warnings} warnings`), `, profile ${REPORT.profile}`);
-document.getElementById("axis-end").textContent = timecode(duration);
+$("counts").append(el("b", S.errors ? { class: "e" } : {}, plural(S.errors, "error")), ", ", el("b", S.warnings ? { class: "w" } : {}, plural(S.warnings, "warning")));
+$("tc-dur").textContent = `of ${timecode(duration)}`;
 
-for (const f of REPORT.findings) {
-  const lane = document.querySelector(`.lane[data-sev="${f.severity}"]`);
-  const left = (100 * f.start_s) / duration;
-  const width = (100 * Math.max(0, f.end_s - f.start_s)) / duration;
-  // Whole-video findings (loudness, pacing stats) are drawn as outlines so they don't hide point markers.
-  const whole = f.end_s - f.start_s >= 0.9 * duration;
-  const b = el("button", { class: `marker ${f.severity} ${whole ? "whole" : "point"}`, title: label(f), "aria-label": label(f) });
-  b.style.left = `${Math.min(left, 99.4)}%`;
-  b.style.width = `${width}%`;
-  b.addEventListener("click", () => seek(f));
-  lane.append(b);
-}
-
-const groups = document.getElementById("groups");
-const byCheck = new Map();
-for (const f of REPORT.findings) {
-  if (!byCheck.has(f.check)) byCheck.set(f.check, []);
-  byCheck.get(f.check).push(f);
-}
-const rank = { error: 0, warn: 1, info: 2 };
-const order = [...byCheck.entries()].sort((a, b) =>
-  Math.min(...a[1].map((f) => rank[f.severity])) - Math.min(...b[1].map((f) => rank[f.severity])) || a[0].localeCompare(b[0]));
-if (!order.length) groups.append(el("p", { class: "empty" }, "No findings."));
-for (const [check, items] of order) {
-  const sec = el("section");
-  sec.append(el("h2", {}, `${check} (${items.length})`));
-  const ul = el("ul");
-  for (const f of items) {
-    const b = el("button", { class: "row", "aria-label": label(f) });
-    b.append(el("span", { class: "tc" }, timecode(f.start_s)), el("span", { class: `sev ${f.severity}` }, f.severity), el("span", {}, f.message));
-    b.addEventListener("click", () => seek(f));
-    const li = el("li");
-    li.append(b);
-    ul.append(li);
+// ruler: pick a tick step that keeps labels at least ~64 px apart at the current width
+function drawRuler() {
+  const ruler = $("ruler"), width = ruler.clientWidth || 800;
+  ruler.querySelectorAll(".tick").forEach((t) => t.remove());
+  const step = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1200].find((s) => (width * s) / duration >= 64) || 1800;
+  for (let t = 0; t <= duration + 1e-6; t += step / 5) {
+    const major = Math.abs(t / step - Math.round(t / step)) < 1e-6;
+    const tick = el("div", { class: `tick${major ? " major" : ""}` });
+    tick.style.left = pct(t);
+    if (major && t < duration - step * 0.5) tick.append(el("span", {}, timecode(t).slice(0, 5)));
+    ruler.prepend(tick);
   }
-  sec.append(ul);
-  groups.append(sec);
 }
+drawRuler();
+addEventListener("resize", drawRuler);
+
+// V1: the shots between cuts, drawn as clips
+const cuts = (REPORT.cuts && REPORT.cuts.times_s || []).filter((c) => c > 0 && c < duration).sort((a, b) => a - b);
+const bounds = [0, ...cuts, duration];
+bounds.slice(0, -1).forEach((a, i) => {
+  const c = el("div", { class: `clip${i % 2 ? " alt" : ""}` }, `Shot ${i + 1}`);
+  c.style.left = pct(a);
+  c.style.width = `calc(${pct(bounds[i + 1] - a)} - 1px)`;
+  $("trk-V1").append(c);
+});
+const shotAt = (t) => Math.max(1, bounds.filter((b) => b <= t + 0.5 / fps).length - (t >= duration ? 1 : 0));
+
+// findings: whole-programme ones as chips, the rest as numbered events on the tracks
+const findings = [...REPORT.findings].sort((a, b) => a.start_s - b.start_s);
+const events = findings.filter((f) => !isWhole(f));
+for (const f of findings.filter(isWhole)) {
+  const chip = el("div", { class: `chip ${f.severity}` });
+  chip.append(el("b", {}, f.check), el("span", {}, f.message));
+  $("programme").append(chip);
+}
+const label = (f) => `${f.severity} ${f.check} at ${timecode(f.start_s)}: ${f.message}`;
+const rows = [], bands = [];
+events.forEach((f, i) => {
+  const b = el("button", { class: `band ${f.severity}`, title: label(f), "aria-label": label(f) });
+  b.style.left = pct(f.start_s);
+  b.style.width = pct(f.end_s - f.start_s);
+  b.addEventListener("pointerdown", (e) => e.stopPropagation());
+  b.addEventListener("click", () => jump(i, true));
+  $(`trk-${trackOf(f.check)}`).append(b);
+  bands.push(b);
+  const flag = el("div", { class: `flag ${f.severity}` });
+  flag.style.left = pct(f.start_s);
+  $("ruler").append(flag);
+});
+
+const list = $("list");
+const h2 = el("h2", {}, "Events");
+h2.append(el("span", {}, events.length ? `${events.length} on the timeline` : ""));
+list.append(h2);
+const edl = el("div", { class: "edl", role: "list" });
+const head = el("div", { class: "edl-row edl-head", "aria-hidden": "true" });
+for (const h of ["#", "In", "Out", "Track", "Check", "Note"]) head.append(el("span", {}, h));
+if (events.length) edl.append(head);
+if (!events.length) edl.append(el("p", { class: "empty" }, findings.length ? "No timed events. Whole-programme results are above." : "No problems found in the checks that ran."));
+events.forEach((f, i) => {
+  const r = el("button", { class: `edl-row ${f.severity}`, role: "listitem", "aria-label": label(f) });
+  const note = el("span");
+  note.append(el("span", { class: `sev ${f.severity}` }, f.severity), f.message);
+  r.append(el("span", { class: "n" }, String(i + 1).padStart(3, "0")), el("span", { class: "tc" }, timecode(f.start_s)),
+           el("span", { class: "tc" }, timecode(f.end_s)), el("span", { class: "trk" }, trackOf(f.check)), el("span", { class: "check" }, f.check), note);
+  r.addEventListener("click", () => jump(i, true));
+  edl.append(r);
+  rows.push(r);
+});
+list.append(edl);
 if (REPORT.skipped.length) {
-  const sec = el("section", { class: "skipped" });
-  sec.append(el("h2", {}, "Skipped"));
-  const ul = el("ul");
+  list.append(el("h2", {}, "Not checked"));
+  const ul = el("ul", { class: "skipped" });
   for (const sk of REPORT.skipped) ul.append(el("li", {}, `${sk.check}: ${sk.reason}`));
-  sec.append(ul);
-  groups.append(sec);
+  list.append(ul);
 }
 
-const playhead = document.getElementById("playhead");
-const timeline = document.getElementById("timeline");
-video.addEventListener("timeupdate", () => {
-  const w = timeline.clientWidth - 52;
-  playhead.style.left = `${52 + (w * video.currentTime) / duration}px`;
+// playback
+let current = -1;
+function mark(i) {
+  if (i === current) return;
+  if (rows[current]) { rows[current].classList.remove("on"); bands[current].classList.remove("on"); }
+  current = i;
+  if (rows[i]) { rows[i].classList.add("on"); bands[i].classList.add("on"); }
+}
+function jump(i, play) {
+  if (!events[i]) return;
+  mark(i);
+  video.currentTime = Math.max(0, events[i].start_s - (play ? 0.5 : 0));  // pre-roll so a cut can be heard in context
+  if (play) video.play().catch(() => {});  // autoplay can be refused; the seek still happened
+}
+function draw() {
+  const t = video.currentTime;
+  $("playhead").style.left = pct(t);
+  $("tc").textContent = timecode(t);
+  $("shot").textContent = `Shot ${shotAt(t)} of ${bounds.length - 1}`;
+  let i = -1;
+  events.forEach((f, k) => { if (f.start_s <= t + 0.5 / fps) i = k; });
+  if (!video.paused || i !== -1) mark(i);
+}
+(function loop() { draw(); requestAnimationFrame(loop); })();
+const setIcon = () => {
+  $("play-icon").innerHTML = video.paused ? '<path d="M2 1l9 5-9 5z"/>' : '<path d="M2 1h3v10H2zM7 1h3v10H7z"/>';
+  $("play").setAttribute("aria-label", video.paused ? "Play" : "Pause");
+};
+video.addEventListener("play", setIcon);
+video.addEventListener("pause", setIcon);
+const toggle = () => (video.paused ? video.play().catch(() => {}) : video.pause());
+$("play").addEventListener("click", toggle);
+video.addEventListener("click", toggle);
+
+// scrub by dragging on the ruler or tracks
+const lanes = $("lanes");
+const scrubTo = (e) => {
+  const r = lanes.getBoundingClientRect();
+  video.currentTime = Math.min(Math.max((e.clientX - r.left) / r.width, 0), 1) * duration;
+};
+lanes.addEventListener("pointerdown", (e) => { video.pause(); lanes.setPointerCapture(e.pointerId); scrubTo(e); });
+lanes.addEventListener("pointermove", (e) => { if (lanes.hasPointerCapture(e.pointerId)) scrubTo(e); });
+
+document.addEventListener("keydown", (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === " " && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); toggle(); }
+  else if (k === "arrowleft" || k === "arrowright") {
+    e.preventDefault(); video.pause();
+    video.currentTime = Math.min(Math.max(video.currentTime + (k === "arrowright" ? 1 : -1) * (e.shiftKey ? 1 : 1 / fps), 0), duration);
+  }
+  else if (k === "n") jump(events.findIndex((f) => f.start_s > video.currentTime + 1 / fps), false);
+  else if (k === "p") { const prev = events.map((f) => f.start_s < video.currentTime - 1 / fps).lastIndexOf(true); jump(prev, false); }
 });
+
+// A1: waveform, decoded in the browser (skipped for long files, or when the browser refuses to read a local file)
+async function waveform() {
+  if (!P.has_audio || duration > 900) return;
+  try {
+    const buf = await (await fetch(VIDEO_SRC)).arrayBuffer();
+    const audio = await new OfflineAudioContext(1, 1, 8000).decodeAudioData(buf);
+    const data = audio.getChannelData(0), N = 1200, size = Math.floor(data.length / N) || 1;
+    const peaks = Array.from({ length: N }, (_, i) => { let m = 0; for (let j = i * size; j < (i + 1) * size && j < data.length; j++) m = Math.max(m, Math.abs(data[j])); return m; });
+    const canvas = el("canvas", { class: "wave", "aria-hidden": "true" });
+    $("trk-A1").prepend(canvas);
+    const paint = () => {
+      const w = canvas.clientWidth * devicePixelRatio, h = canvas.clientHeight * devicePixelRatio;
+      canvas.width = w; canvas.height = h;
+      const g = canvas.getContext("2d");
+      g.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--wave");
+      for (let x = 0; x < w; x++) {
+        const v = Math.min(peaks[Math.floor((x / w) * N)], 1) * h * 0.48;
+        g.fillRect(x, h / 2 - v, 1, Math.max(v * 2, 1));
+      }
+    };
+    paint();
+    addEventListener("resize", paint);
+  } catch (e) { /* no waveform; the rest of the page works */ }
+}
+waveform();
 </script>
 </body>
 </html>

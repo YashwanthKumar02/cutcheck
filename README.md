@@ -23,6 +23,8 @@ The first run downloads the Whisper `base` model (~150 MB). Then:
 uv run cutcheck review "my video.mp4" report.json   # writes review.html next to the video and opens it
 ```
 
+The review page lays the report out like an editing timeline: the shots as clips on a picture track, the audio waveform, and each finding marked where it happens. Drag to scrub, press <kbd>N</kbd>/<kbd>P</kbd> to step through findings and the arrow keys to move one frame.
+
 On Windows machines with Smart App Control, the generated `cutcheck.exe` launcher can be blocked. Use `uv run python -m cutcheck ...` instead; it behaves the same.
 
 ```
