@@ -6,8 +6,8 @@ from cutcheck.cli import main
 
 def test_score_and_timecode():
     assert report.score(1, 2) == 75 and report.score(10, 0) == 0
-    assert report.timecode(62.5, 30) == "01:02.15"
-    assert report.timecode(1.999, 30) == "00:02.00" and report.timecode(0.1, 30) == "00:00.03"
+    assert report.timecode(62.5, 30) == "01:02:15"
+    assert report.timecode(1.999, 30) == "00:02:00" and report.timecode(0.1, 30) == "00:00:03"
 
 
 def test_black_not_double_reported_as_freeze(videos):

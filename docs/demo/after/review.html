@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>cutcheck review</title>
 <style>
@@ -59,7 +60,7 @@
     <div class="lane" data-sev="info"><span class="lane-label">info</span></div>
     <div class="playhead" id="playhead"></div>
   </div>
-  <div class="axis"><span>00:00.00</span><span id="axis-end"></span></div>
+  <div class="axis"><span>00:00:00</span><span id="axis-end"></span></div>
   <div id="groups"></div>
 </main>
 <script>
@@ -81,7 +82,7 @@ function timecode(t) {
   const rate = Math.max(Math.round(fps), 1), total = Math.round(t * fps);
   const secs = Math.floor(total / rate), frames = total % rate;
   const p = (n) => String(n).padStart(2, "0");
-  return `${p(Math.floor(secs / 60))}:${p(secs % 60)}.${p(frames)}`;
+  return `${p(Math.floor(secs / 60))}:${p(secs % 60)}:${p(frames)}`;  // mm:ss:ff, last field is frames
 }
 
 function seek(f) {

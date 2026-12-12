@@ -102,17 +102,17 @@ def run(video: str, captions: str | None = None, timeline: str | None = None, pr
 
 
 def timecode(t: float, fps: float) -> str:
-    """mm:ss.ff where ff is the frame within the second."""
+    """mm:ss:ff where ff is the frame within the second (editors' timecode; a dot would read as decimal seconds)."""
     rate = max(round(fps), 1)
     secs, frames = divmod(round(t * fps), rate)
-    return f"{secs // 60:02d}:{secs % 60:02d}.{frames:02d}"
+    return f"{secs // 60:02d}:{secs % 60:02d}:{frames:02d}"
 
 
 def format_text(report: dict) -> str:
     fps = report["probe"]["fps"] or 30
     s = report["summary"]
     lines = [f"cutcheck  {report['video']}",
-             f"score {s['score']}/100   {s['errors']} errors, {s['warnings']} warnings   (timecodes mm:ss.ff at {fps:g} fps)", ""]
+             f"score {s['score']}/100   {s['errors']} errors, {s['warnings']} warnings   (timecodes mm:ss:ff at {fps:g} fps)", ""]
     for f in report["findings"]:
         lines.append(f"{timecode(f['start_s'], fps)}  {f['severity'].upper():5}  {f['check']:<13}  {f['message']}")
     for sk in report["skipped"]:

@@ -13,6 +13,7 @@ from cutcheck.review import write_review
 PAGE = """<!DOCTYPE html>
 <html lang="en">
 <head>
+<link rel="icon" href="data:,">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>cutcheck demo: an agent fixes a botched edit</title>

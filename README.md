@@ -32,7 +32,7 @@ cutcheck check <video> [--captions file.srt] [--timeline file.otio] [--profile r
 - Exit code 1 if there is any error-severity finding, 0 otherwise, 2 if the input can't be read (missing, corrupt or truncated file, no video stream, bad report) or ffmpeg is missing. A pipeline can tell "broken file" from "edit has errors".
 - `report.json`: `{video, probe, profile, cuts, summary: {errors, warnings, score}, findings: [...], skipped: [...], timings_ms}`.
 - Each finding: `{check, severity: error|warn|info, start_s, end_s, message, evidence}`.
-- Terminal timecodes are `mm:ss.ff`, where `ff` is the frame number within the second.
+- Timecodes (terminal and review page) are `mm:ss:ff`, where `ff` is the frame number within the second.
 - **Score** = `max(0, 100 - 15 × errors - 5 × warnings)`. Info findings don't count.
 
 ## Checks and their limits
