@@ -1,0 +1,124 @@
+{
+  "video": "edit.mp4",
+  "probe": {
+    "duration": 17.916667,
+    "fps": 24.0,
+    "width": 1280,
+    "height": 534,
+    "has_audio": true
+  },
+  "profile": "youtube",
+  "cuts": {
+    "source": "timeline",
+    "times_s": [
+      6.4583,
+      10.625,
+      10.7083,
+      11.2083
+    ]
+  },
+  "summary": {
+    "errors": 4,
+    "warnings": 1,
+    "score": 35
+  },
+  "findings": [
+    {
+      "check": "loudness",
+      "severity": "error",
+      "start_s": 0,
+      "end_s": 17.917,
+      "message": "true peak 6.9 dBTP is above -1.0 dBTP (will clip after encoding)",
+      "evidence": {
+        "integrated_lufs": -7.0,
+        "true_peak_dbtp": 6.9,
+        "target_lufs": -14.0,
+        "tolerance_lu": 2.0
+      }
+    },
+    {
+      "check": "loudness",
+      "severity": "warn",
+      "start_s": 0,
+      "end_s": 17.917,
+      "message": "integrated loudness -7.0 LUFS is too loud for youtube (target -14.0 +/-2.0)",
+      "evidence": {
+        "integrated_lufs": -7.0,
+        "true_peak_dbtp": 6.9,
+        "target_lufs": -14.0,
+        "tolerance_lu": 2.0
+      }
+    },
+    {
+      "check": "pacing",
+      "severity": "info",
+      "start_s": 0,
+      "end_s": 17.917,
+      "message": "5 shots, avg 3.58s, median 4.17s, longest 6.71s at 11.21s",
+      "evidence": {
+        "shots": 5,
+        "avg_shot_s": 3.58,
+        "median_shot_s": 4.17,
+        "longest_shot_s": 6.71,
+        "longest_shot_start_s": 11.21
+      }
+    },
+    {
+      "check": "mid_word_cut",
+      "severity": "error",
+      "start_s": 6.458,
+      "end_s": 6.458,
+      "message": "clip 'A: you're a jerk / follow our passions' ends 305 ms inside the word 'awesome' in its source; move its out point by +305 ms to the word boundary",
+      "evidence": {
+        "method": "source",
+        "clip": "A: you're a jerk / follow our passions",
+        "clip_index": 0,
+        "edge": "out",
+        "shift_s": 0.305,
+        "word": "awesome",
+        "word_start": 29.085,
+        "word_end": 29.565,
+        "depth_ms": 305,
+        "suggested_cut_s": 6.763
+      }
+    },
+    {
+      "check": "flash_frames",
+      "severity": "error",
+      "start_s": 10.625,
+      "end_s": 10.708,
+      "message": "2-frame shot between cuts at 10.625s and 10.708s (flash frame)",
+      "evidence": {
+        "frames": 2
+      }
+    },
+    {
+      "check": "black_frames",
+      "severity": "error",
+      "start_s": 10.708,
+      "end_s": 11.208,
+      "message": "0.50s of black",
+      "evidence": {
+        "duration_s": 0.5
+      }
+    }
+  ],
+  "skipped": [
+    {
+      "check": "caption_sync",
+      "reason": "skipped: no captions (pass --captions file.srt)"
+    }
+  ],
+  "timings_ms": {
+    "probe": 2794,
+    "whisper_words": 12866,
+    "cuts": 1,
+    "black_frames": 2992,
+    "frozen_frames": 2937,
+    "flash_frames": 0,
+    "dead_air": 2755,
+    "loudness": 2802,
+    "mid_word_cut": 62063,
+    "pacing": 0
+  }
+}

@@ -36,11 +36,13 @@ def snap_to_pauses(words: list[dict], pauses: list[tuple[float, float]]) -> list
     return out
 
 
-def transcribe(path: str, model: str = DEFAULT_MODEL, duration: float | None = None) -> list[dict]:
+def transcribe(path: str, model: str = DEFAULT_MODEL, duration: float | None = None,
+               window: tuple[float, float] | None = None) -> list[dict]:
+    """Words with start/end in seconds of the file. With window=(start_s, duration_s), only that span is transcribed."""
     import numpy as np
 
     # Decode with our ffmpeg rather than faster-whisper's PyAV path (version-fragile).
-    audio = np.frombuffer(pcm16k(path), dtype=np.float32)
+    audio = np.frombuffer(pcm16k(path, window), dtype=np.float32)
     # vad_filter drops non-speech so Whisper doesn't hallucinate words over music or tones.
     segments, _ = _model(model).transcribe(audio, word_timestamps=True, vad_filter=True)
     words = [{"word": w.word.strip(), "start": float(w.start) + OFFSET_S, "end": float(w.end) + OFFSET_S,
@@ -48,5 +50,21 @@ def transcribe(path: str, model: str = DEFAULT_MODEL, duration: float | None = N
              for seg in segments for w in seg.words or []]
     if not words:
         return []
-    pauses = parse_silences(analyze(path, af="silencedetect=n=-40dB:d=0.15"), duration or len(audio) / 16000)
-    return snap_to_pauses(words, pauses)
+    pauses = parse_silences(analyze(path, af="silencedetect=n=-40dB:d=0.15", window=window), len(audio) / 16000 if window else duration or len(audio) / 16000)
+    shift = max(window[0], 0) if window else 0.0
+    return [{**w, "start": round(w["start"] + shift, 3), "end": round(w["end"] + shift, 3)} for w in snap_to_pauses(words, pauses)]
+
+
+def quietest_point(path: str, t: float, radius: float = 0.15) -> float:
+    """The quietest 30 ms within +/-radius of t. In continuous speech the true word boundary is an energy dip;
+    Whisper's boundary estimate can miss it by ~100 ms (measured on Tears of Steel: 'awesome' ended 120 ms later)."""
+    import numpy as np
+
+    start = max(t - radius, 0.0)
+    a = np.frombuffer(pcm16k(path, (start, 2 * radius)), dtype=np.float32)
+    frame = 160  # 10 ms at 16 kHz
+    energy = np.array([np.mean(a[i:i + frame] ** 2) for i in range(0, len(a) - frame, frame)])
+    if len(energy) < 3:
+        return t
+    smooth = np.convolve(energy, np.ones(3) / 3, mode="same")
+    return round(start + (int(np.argmin(smooth[1:-1])) + 1.5) * 0.01, 3)

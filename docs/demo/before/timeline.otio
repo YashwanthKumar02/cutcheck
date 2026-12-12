@@ -1,0 +1,133 @@
+{
+ "OTIO_SCHEMA": "Timeline.1",
+ "name": "Tears of Steel: opening argument (botched cut)",
+ "metadata": {
+  "fps": 24,
+  "master": {
+   "gain_db": 10
+  },
+  "planted_defects": [
+   "clip A ends inside the word 'awesome'",
+   "2-frame stray clip",
+   "0.5 s gap",
+   "+10 dB master gain"
+  ]
+ },
+ "tracks": {
+  "OTIO_SCHEMA": "Stack.1",
+  "children": [
+   {
+    "OTIO_SCHEMA": "Track.1",
+    "name": "V1",
+    "kind": "Video",
+    "children": [
+     {
+      "OTIO_SCHEMA": "Clip.2",
+      "name": "A: you're a jerk / follow our passions",
+      "metadata": {},
+      "source_range": {
+       "OTIO_SCHEMA": "TimeRange.1",
+       "start_time": {
+        "OTIO_SCHEMA": "RationalTime.1",
+        "rate": 24,
+        "value": 550
+       },
+       "duration": {
+        "OTIO_SCHEMA": "RationalTime.1",
+        "rate": 24,
+        "value": 155
+       }
+      },
+      "media_reference": {
+       "OTIO_SCHEMA": "ExternalReference.1",
+       "target_url": "tears_of_steel_720p.mov"
+      }
+     },
+     {
+      "OTIO_SCHEMA": "Clip.2",
+      "name": "B: admit you're freaked out",
+      "metadata": {},
+      "source_range": {
+       "OTIO_SCHEMA": "TimeRange.1",
+       "start_time": {
+        "OTIO_SCHEMA": "RationalTime.1",
+        "rate": 24,
+        "value": 731
+       },
+       "duration": {
+        "OTIO_SCHEMA": "RationalTime.1",
+        "rate": 24,
+        "value": 100
+       }
+      },
+      "media_reference": {
+       "OTIO_SCHEMA": "ExternalReference.1",
+       "target_url": "tears_of_steel_720p.mov"
+      }
+     },
+     {
+      "OTIO_SCHEMA": "Clip.2",
+      "name": "stray frames",
+      "metadata": {},
+      "source_range": {
+       "OTIO_SCHEMA": "TimeRange.1",
+       "start_time": {
+        "OTIO_SCHEMA": "RationalTime.1",
+        "rate": 24,
+        "value": 1116
+       },
+       "duration": {
+        "OTIO_SCHEMA": "RationalTime.1",
+        "rate": 24,
+        "value": 2
+       }
+      },
+      "media_reference": {
+       "OTIO_SCHEMA": "ExternalReference.1",
+       "target_url": "tears_of_steel_720p.mov"
+      }
+     },
+     {
+      "OTIO_SCHEMA": "Gap.1",
+      "name": "gap",
+      "source_range": {
+       "OTIO_SCHEMA": "TimeRange.1",
+       "start_time": {
+        "OTIO_SCHEMA": "RationalTime.1",
+        "rate": 24,
+        "value": 0
+       },
+       "duration": {
+        "OTIO_SCHEMA": "RationalTime.1",
+        "rate": 24,
+        "value": 12
+       }
+      }
+     },
+     {
+      "OTIO_SCHEMA": "Clip.2",
+      "name": "C: I'm freaked out / we're done",
+      "metadata": {},
+      "source_range": {
+       "OTIO_SCHEMA": "TimeRange.1",
+       "start_time": {
+        "OTIO_SCHEMA": "RationalTime.1",
+        "rate": 24,
+        "value": 926
+       },
+       "duration": {
+        "OTIO_SCHEMA": "RationalTime.1",
+        "rate": 24,
+        "value": 161
+       }
+      },
+      "media_reference": {
+       "OTIO_SCHEMA": "ExternalReference.1",
+       "target_url": "tears_of_steel_720p.mov"
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

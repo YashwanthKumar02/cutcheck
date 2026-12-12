@@ -2,8 +2,10 @@
 
 cutcheck checks an exported video edit for glitches (black, frozen and flash frames), dead air, loudness, cuts that land mid-word, caption sync and pacing, and returns a timestamped report that an editing agent or a person can act on.
 
-![Review page on a synthetic demo clip with planted defects](docs/review.png)
-<sub>Review page for a synthetic demo clip (planted mid-word cut, flash frame, black gap, bad captions). A GIF from real footage goes here.</sub>
+**[Live demo](https://yashwanthkumar02.github.io/cutcheck/)**: a botched 17-second cut of *Tears of Steel* (a clip ending inside a word, stray frames, a black gap, clipped audio). A scripted agent reads cutcheck's report, fixes the OpenTimelineIO timeline, and re-verifies: **35 → 100 in two rounds**. Open the review pages to play each version and jump to every finding.
+
+![Review page for the botched Tears of Steel cut](docs/review.png)
+<sub>*Tears of Steel* (CC) Blender Foundation, [mango.blender.org](https://mango.blender.org), CC BY 3.0.</sub>
 
 ## Run it in 3 commands
 
@@ -37,13 +39,13 @@ cutcheck check <video> [--captions file.srt] [--timeline file.otio] [--profile r
 
 | Check | How | Severity | Limits |
 |---|---|---|---|
-| `black_frames` | ffmpeg `blackdetect` (≥0.1 s, pix_th 0.10, pic_th 0.98) | error; info if it runs to the end (fade-out) | Very dark but intended shots (night scenes) can trip it; raise `pixel_threshold`. |
+| `black_frames` | ffmpeg `blackdetect` (≥0.1 s, pix_th 0.10, pic_th 0.98) | error; info if it opens or ends the video (fade-in/out) | Can't tell intended black in the middle (a lead-in to a title card, mostly-black credits or end cards) from a glitch: on the finished *Tears of Steel* all 6 errors were intended. Very dark shots can trip it; raise `pixel_threshold`. |
 | `frozen_frames` | ffmpeg `freezedetect` (-60 dB, ≥1 s) | warn; info if >2 s with speech underneath (likely a hold) | Static shots (slides, locked-off talking head with little motion) look frozen. Freezes mostly inside a black gap are dropped, since `black_frames` already reports them. |
 | `flash_frames` | Cuts from `select='gt(scene,0.3)',showinfo`; shots under 3 frames with a cut on both sides | error; a run of 3+ short shots in a row is one warn ("flicker, strobe or fast motion") | Scene detection only sees hard cuts: dissolves and fades are missed (tested). Flicker and strobes register as many cuts (tested: a 6 Hz brightness strobe gave 73 false cuts, now collapsed into one warning). Fast pans and heavy noise gave no false cuts in testing. Cuts in the first 0.1 s are ignored. Pass `--timeline` to use the edit's real cut list. |
 | `dead_air` | ffmpeg `silencedetect` (-35 dB, ≥0.7 s), ignoring the first and last 0.3 s | warn | Quiet room tone above -35 dB is not "silent". A music bed hides dead air in the voice track. |
 | `loudness` | ffmpeg `ebur128=peak=true`: integrated LUFS and true peak | warn outside -14 LUFS ±2 (both profiles); error if true peak > -1 dBTP | Whole-file measurement only; no per-section loudness jumps. |
-| `mid_word_cut` | faster-whisper word timestamps, shifted +150 ms and snapped to measured pauses; a cut more than 80 ms inside a word is flagged | error if ≥150 ms inside the word, warn if 80–150 ms; the nearest boundary is the suggested cut | Whisper places word boundaries early (measured mean -150 ms, sd ~85 ms), hence the shift. [eval/mid_word_bench.py](eval/mid_word_bench.py) on gapless synthetic speech (66 words, base model): 62/66 mid-word cuts flagged (49 as error); 13/62 clean boundary cuts falsely flagged (3 as error). With the spec's original rule (no shift, 40 ms margin) 28/30 clean cuts were false alarms. One TTS voice, no music: re-measure on real exports. Music and heavy noise cause misreads and missing words. |
-| `caption_sync` | SRT only (UTF-8, falls back to Windows-1252): backwards cues, cues after the video ends, overlapping cues, cues under 0.7 s, lines over 42 chars, cue text matching under 50% of the words heard (fuzzy, ±0.3 s window) | warn | The text check depends on Whisper. With no speech detected at all it's skipped rather than flagging every cue. A file with no parseable cues (empty, WebVTT) is one warning. Burned-in captions aren't read (no OCR). |
+| `mid_word_cut` | **With a timeline** (`--timeline`): for each clip's in and out point, Whisper transcribes ~3.5 s of the *source* media, where the word is still whole, and the suggested boundary is snapped to the nearest energy dip (±150 ms). **Without one**: Whisper on the rendered audio, word times shifted +150 ms and snapped to pauses. A cut more than 80 ms inside a word is flagged | Timeline: error if ≥150 ms inside, warn otherwise, with `clip_index`, `edge` and `shift_s` to apply. Rendered only: always warn, because an L-cut (picture cuts while dialogue continues) looks identical to a botched hard cut | Rendered audio can't show what a hard cut removed, and Whisper autocompletes truncated words ("awe-" was transcribed as "awesome"), so the timeline method is the reliable one. On the demo it caught the planted cut, 305 ms inside "awesome", and the fix put the cut in the 100 ms gap before the next word (checked against the loudness envelope). Whisper places boundaries early (mean -150 ms, sd ~85 ms on synthetic speech). [eval/mid_word_bench.py](eval/mid_word_bench.py) (render mode, 66 synthetic words): 62/66 mid-word cuts and 13/62 clean cuts flagged. Speech under loud music is often missed. |
+| `caption_sync` | SRT only (UTF-8, falls back to Windows-1252): backwards cues, cues after the video ends, overlapping cues, cues under 0.7 s, lines over 42 chars, cue text matching under 50% of the words heard (fuzzy, ±0.3 s window) | warn; info when no speech was heard under a cue | The text check depends on Whisper, which misses speech under loud music (on *Tears of Steel* it heard almost nothing in minutes 7–12), so a cue with no detected speech is info, not a warning. A file with no parseable cues (empty, WebVTT) is one warning. Burned-in captions aren't read (no OCR). |
 | `pacing` | Shot lengths from the cut list; reels: is there a cut or caption cue in the first 3 s | info; warn for a reels shot over 8 s | "Hook" only knows cuts and SRT cues, not on-screen text or motion. |
 
 Audio checks are skipped with a note if the file has no audio track; `caption_sync` is skipped if no `--captions` is given. A check that crashes on a file is listed under `skipped` with the error, and the rest of the report is still produced.
@@ -58,7 +60,7 @@ Thresholds are keyword arguments on each check function (for example `black_fram
 
 `cutcheck mcp` starts a stdio MCP server with two tools:
 
-- `verify_edit(video_path, captions_path?, profile?)` returns the same JSON as `report.json`. Its description tells the agent how to fix each kind of finding.
+- `verify_edit(video_path, captions_path?, profile?, timeline_path?, media_dir?)` returns the same JSON as `report.json`. Pass the OTIO timeline when there is one. Its description tells the agent how to fix each kind of finding.
 - `list_checks()` returns each check's name, what its findings mean, and how to fix them.
 
 Claude Code:
@@ -82,10 +84,19 @@ Claude Desktop (`claude_desktop_config.json`):
 
 ffmpeg must be on the PATH that the client launches the server with.
 
+## The agent loop
+
+[examples/agent_loop.py](examples/agent_loop.py) is the demo above: render an OTIO timeline with ffmpeg, call cutcheck, turn every error into a timeline edit (drop the gap, drop the stray clip, shift the clip edge by `shift_s`, normalize the master to the measured target), and repeat until there are no errors. It's a plain script, not an LLM, to show that the findings carry enough evidence to act on. [examples/build_site.py](examples/build_site.py) builds the demo page from its output.
+
+```sh
+# Tears of Steel 720p (372 MB) from https://download.blender.org/demo/movies/ToS/
+uv run python examples/agent_loop.py examples/tears_of_steel_botched.otio --source tears_of_steel_720p.mov --out loop
+```
+
 ## How this would plug into an editing agent
 
-1. The agent exports a cut (and its SRT and OTIO, if it has them).
-2. It calls `verify_edit`. Each error comes with a time and a concrete fix: `mid_word_cut` gives `suggested_cut_s`, `loudness` gives the LUFS gap, `flash_frames` gives the frames to delete.
+1. The agent exports a cut, plus its SRT and OTIO timeline. The timeline matters most: cutcheck then reads the real cut list and checks mid-word cuts against the source media.
+2. It calls `verify_edit`. Each error comes with a time and a concrete fix: `mid_word_cut` names the clip and edge to shift and by how much, `loudness` gives the LUFS gap, `flash_frames` gives the frames to delete.
 3. The agent applies the fixes to its timeline and re-exports.
 4. It calls `verify_edit` again and repeats until `summary.errors == 0`, then hands the cut and the review page to a human for the judgment calls (warnings, pacing, brand fit).
 

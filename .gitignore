@@ -5,3 +5,6 @@ report.json
 review.html
 *.egg-info/
 .impeccable/
+# the published demo ships its reports and review pages
+!docs/demo/*/report.json
+!docs/demo/*/review.html

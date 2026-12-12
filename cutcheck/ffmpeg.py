@@ -15,9 +15,14 @@ def _bin(name: str) -> str:
     return path
 
 
-def analyze(path: str, *, vf: str | None = None, af: str | None = None) -> str:
+def _window(window: tuple[float, float] | None) -> list[str]:
+    """Input options that decode only (start_s, duration_s) of the file."""
+    return ["-ss", f"{max(window[0], 0):.3f}", "-t", f"{window[1]:.3f}"] if window else []
+
+
+def analyze(path: str, *, vf: str | None = None, af: str | None = None, window: tuple[float, float] | None = None) -> str:
     """Decode `path` through a filter, discard output, return stderr (where detect filters log)."""
-    args = [_bin("ffmpeg"), "-hide_banner", "-nostats", "-i", str(path)]
+    args = [_bin("ffmpeg"), "-hide_banner", "-nostats", *_window(window), "-i", str(path)]
     args += ["-vf", vf, "-an"] if vf else ["-af", af, "-vn"]
     proc = subprocess.run(args + ["-f", "null", "-"], capture_output=True, text=True, encoding="utf-8", errors="replace")
     if proc.returncode != 0:
@@ -33,9 +38,9 @@ def ffprobe_json(path: str) -> dict:
     return json.loads(proc.stdout)
 
 
-def pcm16k(path: str) -> bytes:
+def pcm16k(path: str, window: tuple[float, float] | None = None) -> bytes:
     """Decode the audio track to 16 kHz mono float32 PCM, the input Whisper expects."""
-    args = [_bin("ffmpeg"), "-hide_banner", "-loglevel", "error", "-i", str(path), "-vn", "-ac", "1", "-ar", "16000", "-f", "f32le", "-"]
+    args = [_bin("ffmpeg"), "-hide_banner", "-loglevel", "error", *_window(window), "-i", str(path), "-vn", "-ac", "1", "-ar", "16000", "-f", "f32le", "-"]
     proc = subprocess.run(args, capture_output=True)
     if proc.returncode != 0:
         raise RuntimeError(f"ffmpeg could not decode audio from {path}: {proc.stderr.decode(errors='replace')[-1000:]}")

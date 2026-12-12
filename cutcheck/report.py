@@ -16,10 +16,11 @@ CHECKS = {
     "dead_air": "Silence (-35 dB, >=0.7 s, ignoring the first/last 0.3 s). Warn: tighten the cut or add music/room tone.",
     "loudness": "Integrated loudness vs profile target (-14 LUFS +-2) and true peak. Warn: apply gain by the LUFS difference. "
                 "Error: true peak above -1 dBTP; add a limiter.",
-    "mid_word_cut": "Cuts that fall inside a spoken word (Whisper word timestamps). Error (>=150 ms inside): move the cut to "
-                    "evidence.suggested_cut_s. Warn (80-150 ms inside): may be timing noise; listen before moving.",
+    "mid_word_cut": "Cuts that fall inside a spoken word. With a timeline (--timeline/timeline_path) words are read from the "
+                    "source media at each clip edge: error (>=150 ms inside) means shift that clip's evidence.edge by evidence.shift_s. "
+                    "Without a timeline, from the rendered audio: always warn (could be an intended L-cut); move to suggested_cut_s if the audio cuts too.",
     "caption_sync": "SRT checks: overlapping cues, cues under 0.7 s, lines over 42 chars, and cue text that matches under 50% of the "
-                    "words heard at that time. Warn: retime or rewrite the cue.",
+                    "words heard at that time. Warn: retime or rewrite the cue. Info when no speech was heard under a cue (music can hide it).",
     "pacing": "Shot length stats and, for reels, whether a cut or caption lands in the first 3 s. Warn only on a reels shot over 8 s.",
 }
 
@@ -33,7 +34,7 @@ def _covered(f: dict, by: list[dict], frac: float = 0.8) -> bool:
     return any(min(f["end_s"], b["end_s"]) - max(f["start_s"], b["start_s"]) >= frac * span for b in by)
 
 
-def run(video: str, captions: str | None = None, timeline: str | None = None, profile: str = "reels") -> dict:
+def run(video: str, captions: str | None = None, timeline: str | None = None, profile: str = "reels", media_dir: str | None = None) -> dict:
     timings, skipped, findings = {}, [], []
 
     def timed(name, fn, *args, **kw):
@@ -69,7 +70,18 @@ def run(video: str, captions: str | None = None, timeline: str | None = None, pr
     if p["has_audio"]:
         findings += timed("dead_air", dead_air.check, video, p) or []
         findings += timed("loudness", loudness.check, video, p, profile) or []
-        findings += timed("mid_word_cut", mid_word_cut.check, words, cut_times) or []
+        edges = None
+        if timeline and cut_source == "timeline":
+            try:
+                edges = cutmod.otio_clip_edges(timeline, media_dir)
+            except (OSError, KeyError, IndexError, TypeError, ValueError) as e:
+                skipped.append({"check": "mid_word_cut", "reason": f"source media unavailable ({e}); checked the rendered audio instead"})
+        if edges:
+            from cutcheck.whisper_words import quietest_point, transcribe
+            findings += timed("mid_word_cut", mid_word_cut.check_source, edges,
+                              lambda media, start, dur: transcribe(media, window=(start, dur)), refine=quietest_point) or []
+        else:
+            findings += timed("mid_word_cut", mid_word_cut.check, words, cut_times) or []
     else:
         skipped += [{"check": c, "reason": "skipped: no audio track"} for c in ("dead_air", "loudness", "mid_word_cut")]
     text_times = []

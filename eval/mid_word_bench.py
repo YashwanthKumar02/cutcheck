@@ -46,7 +46,7 @@ def main() -> None:
     if sys.platform != "win32":
         sys.exit("needs Windows SAPI")
     model = sys.argv[1] if len(sys.argv) > 1 else "base"
-    caught = errors = fa = fa_err = n_mid = n_edge = 0
+    caught = fa = n_mid = n_edge = 0
     with tempfile.TemporaryDirectory() as tmp:
         for i, s in enumerate(SENTENCES):
             wav, spans = build(s, Path(tmp), f"s{i}")
@@ -54,12 +54,10 @@ def main() -> None:
             mids = [mid_word_cut.check(words, [(a + b) / 2]) for _, a, b in spans]
             edges = [mid_word_cut.check(words, [a]) for _, a, b in spans[1:]]
             caught += sum(bool(f) for f in mids)
-            errors += sum(bool(f) and f[0]["severity"] == "error" for f in mids)
             fa += sum(bool(f) for f in edges)
-            fa_err += sum(bool(f) and f[0]["severity"] == "error" for f in edges)
             n_mid, n_edge = n_mid + len(mids), n_edge + len(edges)
-    print(f"model {model}: mid-word cuts flagged {caught}/{n_mid} (as error {errors}/{n_mid}); "
-          f"clean boundary cuts flagged {fa}/{n_edge} (as error {fa_err}/{n_edge})")
+    # Render mode caps at warn (see mid_word_cut.check), so only flagged/not-flagged is meaningful here.
+    print(f"model {model}: mid-word cuts flagged {caught}/{n_mid}; clean boundary cuts flagged {fa}/{n_edge}")
 
 
 if __name__ == "__main__":

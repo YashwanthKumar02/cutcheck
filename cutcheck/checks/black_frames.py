@@ -14,9 +14,11 @@ def check(path: str, probe: dict, min_duration: float = 0.1, pixel_threshold: fl
     stderr = analyze(path, vf=f"blackdetect=d={min_duration}:pix_th={pixel_threshold}:pic_th={picture_threshold}")
     out = []
     for start, end in parse(stderr):
-        # A fade to black at the very end is a normal ending, not a glitch.
-        at_end = end >= probe["duration"] - 1 / max(probe["fps"], 1) and start > 0
-        out.append(finding("black_frames", "info" if at_end else "error", start, end,
-                           f"{end - start:.2f}s of black{' at the end (likely an intended fade-out)' if at_end else ''}",
-                           duration_s=round(end - start, 3)))
+        # Black that opens or ends the video is a normal fade-in/out or slate, not a glitch.
+        edge = max(2 / max(probe["fps"], 1), 0.1)  # container duration and the last frame's end can differ slightly
+        at_end = end >= probe["duration"] - edge and start > 0
+        at_start = start <= edge
+        note = " at the end (likely an intended fade-out)" if at_end else " at the start (likely an intended fade-in)" if at_start else ""
+        out.append(finding("black_frames", "info" if at_end or at_start else "error", start, end,
+                           f"{end - start:.2f}s of black{note}", duration_s=round(end - start, 3)))
     return out

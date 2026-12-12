@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>cutcheck review</title>
+<style>
+  :root {
+    --bg: #111214; --panel: #1a1b1f; --line: #2a2c31; --text: #e6e6e6; --muted: #9a9ca3;
+    --error: #e5484d; --warn: #f0a531; --info: #8b8d94; --focus: #7cb7ff;
+    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); }
+  main { max-width: 1000px; margin: 0 auto; padding: 20px 16px 48px; }
+  header { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; margin-bottom: 14px; }
+  h1 { font-size: 15px; font-weight: 600; margin: 0; word-break: break-all; flex: 1 1 300px; }
+  .score { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .score small { font-size: 14px; color: var(--muted); font-weight: 400; }
+  .counts { color: var(--muted); }
+  .counts b.e { color: var(--error); } .counts b.w { color: var(--warn); }
+  video { width: 100%; max-height: 60vh; background: #000; display: block; border-radius: 6px; }
+  .timeline { position: relative; margin: 10px 0 4px; padding-left: 52px; }
+  .lane { position: relative; height: 18px; margin-bottom: 4px; background: var(--panel); border-radius: 3px; }
+  .lane-label { position: absolute; left: -52px; top: 1px; width: 46px; font-size: 11px; color: var(--muted); text-align: right; }
+  .marker { position: absolute; top: 2px; height: 14px; min-width: 6px; padding: 0; border: 0; border-radius: 2px; cursor: pointer; opacity: .9; }
+  .marker:hover { opacity: 1; }
+  .marker.point { z-index: 1; }
+  .marker.whole { background: transparent !important; border: 1px dashed currentColor; opacity: 1; }
+  .marker.whole.error { color: var(--error); } .marker.whole.warn { color: var(--warn); } .marker.whole.info { color: var(--info); }
+  .marker.error { background: var(--error); } .marker.warn { background: var(--warn); } .marker.info { background: var(--info); opacity: .55; }
+  .playhead { position: absolute; top: 0; bottom: 4px; width: 2px; background: #fff; pointer-events: none; left: 52px; }
+  .axis { display: flex; justify-content: space-between; padding-left: 52px; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+  button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  section { margin-top: 22px; }
+  h2 { font-size: 13px; font-weight: 600; text-transform: none; color: var(--muted); margin: 0 0 6px; border-bottom: 1px solid var(--line); padding-bottom: 4px; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  .row { display: grid; grid-template-columns: 76px 52px 1fr; gap: 10px; width: 100%; text-align: left; background: none; color: inherit;
+         font: inherit; border: 0; border-radius: 4px; padding: 6px 8px; cursor: pointer; }
+  .row:hover { background: var(--panel); }
+  .tc { font-variant-numeric: tabular-nums; color: var(--muted); }
+  .sev { font-size: 11px; font-weight: 700; text-transform: uppercase; padding-top: 1px; }
+  .sev.error { color: var(--error); } .sev.warn { color: var(--warn); } .sev.info { color: var(--info); }
+  .skipped li { color: var(--muted); padding: 3px 8px; }
+  .empty { color: var(--muted); padding: 6px 8px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1 id="title"></h1>
+    <div class="score" id="score"></div>
+    <div class="counts" id="counts"></div>
+  </header>
+  <video id="video" controls preload="auto"></video>
+  <div class="timeline" id="timeline" aria-label="Findings timeline">
+    <div class="lane" data-sev="error"><span class="lane-label">error</span></div>
+    <div class="lane" data-sev="warn"><span class="lane-label">warn</span></div>
+    <div class="lane" data-sev="info"><span class="lane-label">info</span></div>
+    <div class="playhead" id="playhead"></div>
+  </div>
+  <div class="axis"><span>00:00.00</span><span id="axis-end"></span></div>
+  <div id="groups"></div>
+</main>
+<script>
+const REPORT = {"video": "edit.mp4", "probe": {"duration": 17.916667, "fps": 24.0, "width": 1280, "height": 534, "has_audio": true}, "profile": "youtube", "cuts": {"source": "timeline", "times_s": [6.4583, 10.625, 10.7083, 11.2083]}, "summary": {"errors": 4, "warnings": 1, "score": 35}, "findings": [{"check": "loudness", "severity": "error", "start_s": 0, "end_s": 17.917, "message": "true peak 6.9 dBTP is above -1.0 dBTP (will clip after encoding)", "evidence": {"integrated_lufs": -7.0, "true_peak_dbtp": 6.9, "target_lufs": -14.0, "tolerance_lu": 2.0}}, {"check": "loudness", "severity": "warn", "start_s": 0, "end_s": 17.917, "message": "integrated loudness -7.0 LUFS is too loud for youtube (target -14.0 +/-2.0)", "evidence": {"integrated_lufs": -7.0, "true_peak_dbtp": 6.9, "target_lufs": -14.0, "tolerance_lu": 2.0}}, {"check": "pacing", "severity": "info", "start_s": 0, "end_s": 17.917, "message": "5 shots, avg 3.58s, median 4.17s, longest 6.71s at 11.21s", "evidence": {"shots": 5, "avg_shot_s": 3.58, "median_shot_s": 4.17, "longest_shot_s": 6.71, "longest_shot_start_s": 11.21}}, {"check": "mid_word_cut", "severity": "error", "start_s": 6.458, "end_s": 6.458, "message": "clip 'A: you're a jerk / follow our passions' ends 305 ms inside the word 'awesome' in its source; move its out point by +305 ms to the word boundary", "evidence": {"method": "source", "clip": "A: you're a jerk / follow our passions", "clip_index": 0, "edge": "out", "shift_s": 0.305, "word": "awesome", "word_start": 29.085, "word_end": 29.565, "depth_ms": 305, "suggested_cut_s": 6.763}}, {"check": "flash_frames", "severity": "error", "start_s": 10.625, "end_s": 10.708, "message": "2-frame shot between cuts at 10.625s and 10.708s (flash frame)", "evidence": {"frames": 2}}, {"check": "black_frames", "severity": "error", "start_s": 10.708, "end_s": 11.208, "message": "0.50s of black", "evidence": {"duration_s": 0.5}}], "skipped": [{"check": "caption_sync", "reason": "skipped: no captions (pass --captions file.srt)"}], "timings_ms": {"probe": 2794, "whisper_words": 12866, "cuts": 1, "black_frames": 2992, "frozen_frames": 2937, "flash_frames": 0, "dead_air": 2755, "loudness": 2802, "mid_word_cut": 62063, "pacing": 0}};
+const VIDEO_SRC = "edit.mp4";
+
+const video = document.getElementById("video");
+const duration = REPORT.probe.duration || 1;
+const fps = REPORT.probe.fps || 30;
+
+function el(tag, attrs = {}, text) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+  if (text !== undefined) n.textContent = text;
+  return n;
+}
+
+function timecode(t) {
+  const rate = Math.max(Math.round(fps), 1), total = Math.round(t * fps);
+  const secs = Math.floor(total / rate), frames = total % rate;
+  const p = (n) => String(n).padStart(2, "0");
+  return `${p(Math.floor(secs / 60))}:${p(secs % 60)}.${p(frames)}`;
+}
+
+function seek(f) {
+  video.currentTime = Math.max(0, f.start_s - 0.5);
+  video.play().catch(() => {});  // autoplay can be refused; the seek still happened
+}
+
+function label(f) {
+  return `${f.severity} ${f.check} at ${timecode(f.start_s)}: ${f.message}`;
+}
+
+video.src = VIDEO_SRC;
+document.title = `cutcheck: ${REPORT.video}`;
+const titleEl = document.getElementById("title");
+titleEl.textContent = REPORT.video.split(/[\\/]/).pop();
+titleEl.title = REPORT.video;
+const s = REPORT.summary;
+const score = document.getElementById("score");
+score.textContent = s.score;
+score.append(el("small", {}, " / 100"));
+const counts = document.getElementById("counts");
+counts.append(el("b", { class: "e" }, `${s.errors} errors`), ", ", el("b", { class: "w" }, `${s.warnings} warnings`), `, profile ${REPORT.profile}`);
+document.getElementById("axis-end").textContent = timecode(duration);
+
+for (const f of REPORT.findings) {
+  const lane = document.querySelector(`.lane[data-sev="${f.severity}"]`);
+  const left = (100 * f.start_s) / duration;
+  const width = (100 * Math.max(0, f.end_s - f.start_s)) / duration;
+  // Whole-video findings (loudness, pacing stats) are drawn as outlines so they don't hide point markers.
+  const whole = f.end_s - f.start_s >= 0.9 * duration;
+  const b = el("button", { class: `marker ${f.severity} ${whole ? "whole" : "point"}`, title: label(f), "aria-label": label(f) });
+  b.style.left = `${Math.min(left, 99.4)}%`;
+  b.style.width = `${width}%`;
+  b.addEventListener("click", () => seek(f));
+  lane.append(b);
+}
+
+const groups = document.getElementById("groups");
+const byCheck = new Map();
+for (const f of REPORT.findings) {
+  if (!byCheck.has(f.check)) byCheck.set(f.check, []);
+  byCheck.get(f.check).push(f);
+}
+const rank = { error: 0, warn: 1, info: 2 };
+const order = [...byCheck.entries()].sort((a, b) =>
+  Math.min(...a[1].map((f) => rank[f.severity])) - Math.min(...b[1].map((f) => rank[f.severity])) || a[0].localeCompare(b[0]));
+if (!order.length) groups.append(el("p", { class: "empty" }, "No findings."));
+for (const [check, items] of order) {
+  const sec = el("section");
+  sec.append(el("h2", {}, `${check} (${items.length})`));
+  const ul = el("ul");
+  for (const f of items) {
+    const b = el("button", { class: "row", "aria-label": label(f) });
+    b.append(el("span", { class: "tc" }, timecode(f.start_s)), el("span", { class: `sev ${f.severity}` }, f.severity), el("span", {}, f.message));
+    b.addEventListener("click", () => seek(f));
+    const li = el("li");
+    li.append(b);
+    ul.append(li);
+  }
+  sec.append(ul);
+  groups.append(sec);
+}
+if (REPORT.skipped.length) {
+  const sec = el("section", { class: "skipped" });
+  sec.append(el("h2", {}, "Skipped"));
+  const ul = el("ul");
+  for (const sk of REPORT.skipped) ul.append(el("li", {}, `${sk.check}: ${sk.reason}`));
+  sec.append(ul);
+  groups.append(sec);
+}
+
+const playhead = document.getElementById("playhead");
+const timeline = document.getElementById("timeline");
+video.addEventListener("timeupdate", () => {
+  const w = timeline.clientWidth - 52;
+  playhead.style.left = `${52 + (w * video.currentTime) / duration}px`;
+});
+</script>
+</body>
+</html>

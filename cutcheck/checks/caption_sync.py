@@ -65,7 +65,10 @@ def check(srt_path: str, words: list[dict], duration: float | None = None) -> li
         if words:  # without any transcript we can't judge text sync, so don't flag every cue
             heard = [h for w in words if w["start"] < e + WINDOW_PAD_S and w["end"] > s - WINDOW_PAD_S for h in _norm(w["word"])]
             ratio = word_overlap(text, heard)
-            if ratio < MIN_OVERLAP:
+            if not heard:  # Whisper drops speech under loud music/effects, so silence here proves little
+                out.append(finding("caption_sync", "info", s, e, f"cue {n}: no speech detected under it (music or effects may hide it); check by ear",
+                                   cue=n, caption=text))
+            elif ratio < MIN_OVERLAP:
                 out.append(finding("caption_sync", "warn", s, e,
                                    f"cue {n} text matches only {ratio:.0%} of the speech heard at that time (out of sync or wrong text)",
                                    cue=n, caption=text, heard=" ".join(heard)))

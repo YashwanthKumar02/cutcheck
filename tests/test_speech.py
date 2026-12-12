@@ -10,8 +10,9 @@ def test_mid_word_logic():
     words = [{"word": "hello", "start": 1.0, "end": 1.5}, {"word": "world", "start": 1.6, "end": 2.0}]
     assert mid_word_cut.check(words, [1.55, 1.06, 2.5]) == []  # gap, within margin, after speech
     [f] = mid_word_cut.check(words, [1.3])
-    assert f["evidence"]["word"] == "hello" and f["evidence"]["suggested_cut_s"] == 1.5 and f["severity"] == "error"
-    assert mid_word_cut.check(words, [1.1])[0]["severity"] == "warn"  # 100 ms in: could be timing noise
+    assert f["evidence"]["word"] == "hello" and f["evidence"]["suggested_cut_s"] == 1.5
+    assert f["severity"] == "warn"  # from the render alone it could be an intended L-cut
+    assert mid_word_cut.check([{"word": "x", "start": 1.0, "end": 3.0}], [2.0]) == []  # implausible 2 s word
 
 
 def test_mid_word_cut(midword):
@@ -67,6 +68,16 @@ def test_caption_sync_defects(tmp_path, midword_words):
     found = caption_sync.check(str(srt), midword_words)
     kinds = [(f["evidence"]["cue"], f["message"].split(" ", 3)[2]) for f in found]
     assert [f["evidence"]["cue"] for f in found] == [2, 2, 3, 3], kinds
-    overlap, short, long_line, text = found
+    overlap, short, long_line, no_speech = found
     assert "overlap" in overlap["message"] and overlap["start_s"] == pytest.approx(2.2, abs=FRAME)
-    assert "too short" in short["message"] and "char line" in long_line["message"] and "matches only" in text["message"]
+    assert "too short" in short["message"] and "char line" in long_line["message"]
+    assert no_speech["severity"] == "info" and "no speech detected" in no_speech["message"]
+
+
+def test_caption_text_mismatch_over_speech(tmp_path):
+    from cutcheck.checks import caption_sync
+    srt = tmp_path / "wrong.srt"
+    srt.write_text("1\n00:00:01,000 --> 00:00:03,000\nthe weather is lovely today\n", encoding="utf-8")
+    heard = [{"word": w, "start": 1.0 + i * 0.4, "end": 1.3 + i * 0.4} for i, w in enumerate("we have to follow our passions".split())]
+    [f] = caption_sync.check(str(srt), heard)
+    assert f["severity"] == "warn" and "matches only 0%" in f["message"]
