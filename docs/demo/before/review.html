@@ -103,7 +103,9 @@ const score = document.getElementById("score");
 score.textContent = s.score;
 score.append(el("small", {}, " / 100"));
 const counts = document.getElementById("counts");
-counts.append(el("b", { class: "e" }, `${s.errors} errors`), ", ", el("b", { class: "w" }, `${s.warnings} warnings`), `, profile ${REPORT.profile}`);
+// only colour counts that are non-zero, so a clean result doesn't look alarming
+counts.append(el("b", s.errors ? { class: "e" } : {}, `${s.errors} errors`), ", ",
+              el("b", s.warnings ? { class: "w" } : {}, `${s.warnings} warnings`), `, profile ${REPORT.profile}`);
 document.getElementById("axis-end").textContent = timecode(duration);
 
 for (const f of REPORT.findings) {
