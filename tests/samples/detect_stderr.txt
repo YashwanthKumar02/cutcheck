@@ -1,0 +1,14 @@
+[Parsed_silencedetect_0 @ 000001834244bd80] silence_start: 1.002667
+[Parsed_silencedetect_0 @ 000001834244bd80] silence_end: 2.517333 | silence_duration: 1.514667
+[Parsed_silencedetect_0 @ 000001834244bd80] silence_start: 5.2
+[Parsed_blackdetect_0 @ 000001834244b980] black_start:2 black_end:2.5 black_duration:0.5
+[Parsed_freezedetect_1 @ 000001834244c180] lavfi.freezedetect.freeze_start: 2
+[Parsed_freezedetect_1 @ 000001834244c180] lavfi.freezedetect.freeze_duration: 0.5
+[Parsed_freezedetect_1 @ 000001834244c180] lavfi.freezedetect.freeze_end: 2.5
+[Parsed_freezedetect_1 @ 000001834244c180] lavfi.freezedetect.freeze_start: 4.5
+[Parsed_freezedetect_1 @ 000001834244c180] lavfi.freezedetect.freeze_duration: 1
+[Parsed_freezedetect_1 @ 000001834244c180] lavfi.freezedetect.freeze_end: 5.5
+[Parsed_showinfo_1 @ 000001bb4b4e1bc0] n:   0 pts:  30720 pts_time:2       duration:    512 duration_time:0.0333333 fmt:yuv420p cl:left sar:1/1 s:640x360 i:P iskey:0 type:B checksum:D6A5502F
+[Parsed_showinfo_1 @ 000001bb4b4e1bc0] n:   1 pts:  38400 pts_time:2.5     duration:    512 duration_time:0.0333333 fmt:yuv420p cl:left sar:1/1 s:640x360 i:P iskey:1 type:I checksum:6898B9E7
+[Parsed_showinfo_1 @ 000001bb4b4e1bc0] n:   2 pts:  61440 pts_time:4       duration:    512 duration_time:0.0333333 fmt:yuv420p cl:left sar:1/1 s:640x360 i:P iskey:0 type:B checksum:3DBAEFA2
+[Parsed_showinfo_1 @ 000001bb4b4e1bc0] n:   3 pts:  62464 pts_time:4.066667 duration:    512 duration_time:0.0333333 fmt:yuv420p cl:left sar:1/1 s:640x360 i:P iskey:1 type:I checksum:2BEE08FC

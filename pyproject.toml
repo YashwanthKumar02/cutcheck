@@ -1,0 +1,26 @@
+[project]
+name = "cutcheck"
+version = "0.1.0"
+description = "Automatic QA checks for edited videos: black/frozen/flash frames, dead air, loudness, mid-word cuts, caption sync, pacing."
+authors = [{ name = "Kaizoku-02" }]
+requires-python = ">=3.12"
+dependencies = [
+    "faster-whisper>=1.1",
+    "mcp>=2.3",
+]
+
+[project.scripts]
+cutcheck = "cutcheck.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["uv_build>=0.13.14,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-root = ""
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
