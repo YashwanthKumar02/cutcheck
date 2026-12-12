@@ -99,7 +99,8 @@
       "end_s": 11.208,
       "message": "0.50s of black",
       "evidence": {
-        "duration_s": 0.5
+        "duration_s": 0.5,
+        "mean_volume_db": -91.0
       }
     }
   ],
@@ -110,15 +111,15 @@
     }
   ],
   "timings_ms": {
-    "probe": 2794,
-    "whisper_words": 12866,
-    "cuts": 1,
-    "black_frames": 2992,
-    "frozen_frames": 2937,
+    "probe": 2628,
+    "whisper_words": 9917,
+    "cuts": 0,
+    "black_frames": 10758,
+    "frozen_frames": 2837,
     "flash_frames": 0,
-    "dead_air": 2755,
-    "loudness": 2802,
-    "mid_word_cut": 62063,
+    "dead_air": 2583,
+    "loudness": 2716,
+    "mid_word_cut": 55453,
     "pacing": 0
   }
 }

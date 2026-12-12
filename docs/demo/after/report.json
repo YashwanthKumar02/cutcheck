@@ -56,15 +56,15 @@
     }
   ],
   "timings_ms": {
-    "probe": 2716,
-    "whisper_words": 9398,
-    "cuts": 1,
-    "black_frames": 2975,
-    "frozen_frames": 2933,
+    "probe": 2620,
+    "whisper_words": 8160,
+    "cuts": 0,
+    "black_frames": 2832,
+    "frozen_frames": 2786,
     "flash_frames": 0,
-    "dead_air": 2711,
-    "loudness": 2859,
-    "mid_word_cut": 50003,
+    "dead_air": 2573,
+    "loudness": 2789,
+    "mid_word_cut": 45356,
     "pacing": 0
   }
 }
